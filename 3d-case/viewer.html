@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G-ZERO 3D Viewer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #0d1015; color: #e6ecf5;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    #canvas-wrap { width: 100%; height: 100%; }
+    .toolbar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+      padding: 8px 10px; border-radius: 14px;
+      background: rgba(18, 22, 29, 0.88);
+      border: 1px solid #28303d;
+      z-index: 10;
+    }
+    button {
+      cursor: pointer; border: 1px solid #2f3847;
+      background: #171c24; color: #dce4f0;
+      padding: 8px 13px; border-radius: 9px;
+      font-size: 13px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    button:hover { background: #222936; border-color: #4a576d; }
+    button:active { transform: scale(0.96); }
+    button.active { background: #ff8200; color: #0c0e12; border-color: #ff9d33; }
+    .divider { width: 1px; background: #2c3544; margin: 2px 2px; }
+    .status {
+      position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+      padding: 6px 12px; border-radius: 8px;
+      background: rgba(18, 22, 29, 0.85); border: 1px solid #28303d;
+      font-size: 12px; color: #9aa7bd; pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button data-model="gzero_with_real_esp32s3_exploded.glb" class="active">Exploded</button>
+    <button data-model="gzero_with_real_esp32s3_closed.glb">Closed</button>
+    <button data-model="gzero_top_case.stl">Top Case</button>
+    <button data-model="gzero_bottom_case.stl">Bottom Case</button>
+    <button data-model="gzero_button_caps.stl">Keycaps</button>
+    <div class="divider"></div>
+    <button id="btn-wire" title="Wireframe">Wireframe</button>
+    <button id="btn-spin" title="Auto Rotate">Spin</button>
+    <button id="btn-reset" title="Reset View">Reset</button>
+  </div>
+
+  <div id="canvas-wrap"></div>
+  <div class="status" id="status">Loading...</div>
+
+  <script type="module">
+    import * as THREE from './viewer_libs/three.module.min.js';
+    import { OrbitControls } from './viewer_libs/OrbitControls.js';
+    import { GLTFLoader } from './viewer_libs/GLTFLoader.js';
+    import { STLLoader } from './viewer_libs/STLLoader.js';
+
+    const wrap = document.getElementById('canvas-wrap');
+    const statusEl = document.getElementById('status');
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0d1015);
+
+    const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 2000);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    wrap.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+
+    // Studio 3-point lighting + subtle grid
+    scene.add(new THREE.HemisphereLight(0xdbe8ff, 0x202630, 1.1));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.35);
+    keyLight.position.set(140, 180, 160);
+    scene.add(keyLight);
+    const fillLight = new THREE.DirectionalLight(0x9ec5ff, 0.65);
+    fillLight.position.set(-140, -100, 120);
+    scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xffb066, 0.45);
+    rimLight.position.set(0, 120, -160);
+    scene.add(rimLight);
+
+    const grid = new THREE.GridHelper(240, 24, 0x2a3342, 0x181e28);
+    grid.position.y = -65;
+    scene.add(grid);
+
+    const gltfLoader = new GLTFLoader();
+    const stlLoader = new STLLoader();
+    let currentRoot = null;
+    let wireframe = false;
+
+    function fitCamera(obj) {
+      const box = new THREE.Box3().setFromObject(obj);
+      const center = box.getCenter(new THREE.Vector3());
+      const size = box.getSize(new THREE.Vector3());
+      obj.position.sub(center);
+      const maxDim = Math.max(size.x, size.y, size.z, 10);
+      const dist = maxDim * 1.65;
+      camera.position.set(dist * 0.72, dist * 0.52, dist * 0.85);
+      controls.target.set(0, 0, 0);
+      controls.update();
+      grid.position.y = -size.y / 2 - 12;
+    }
+
+    function applyWireframe() {
+      if (!currentRoot) return;
+      currentRoot.traverse((c) => {
+        if (c.isMesh && c.material) {
+          const mats = Array.isArray(c.material) ? c.material : [c.material];
+          mats.forEach((m) => { m.wireframe = wireframe; });
+        }
+      });
+    }
+
+    function loadModel(file) {
+      statusEl.textContent = `Loading ${file}...`;
+      if (currentRoot) {
+        scene.remove(currentRoot);
+        currentRoot = null;
+      }
+
+      if (file.endsWith('.glb')) {
+        gltfLoader.load(file, (gltf) => {
+          currentRoot = gltf.scene;
+          // CAD uses Z-up; rotate -90 deg X so handheld stands nicely in Y-up WebGL
+          currentRoot.rotation.x = -Math.PI / 2;
+          currentRoot.traverse((c) => {
+            if (c.isMesh && c.material) {
+              c.material.roughness = 0.48;
+              c.material.metalness = 0.12;
+            }
+          });
+          scene.add(currentRoot);
+          fitCamera(currentRoot);
+          applyWireframe();
+          statusEl.textContent = `${file}  |  Drag: Rotate • Scroll: Zoom • Right-drag: Pan`;
+        }, undefined, (err) => {
+          statusEl.textContent = `Failed to load ${file}`;
+          console.error(err);
+        });
+      } else {
+        stlLoader.load(file, (geom) => {
+          geom.computeVertexNormals();
+          const mat = new THREE.MeshStandardMaterial({
+            color: file.includes('caps') ? 0xff8200 : 0x3b4658,
+            roughness: 0.42,
+            metalness: 0.15,
+          });
+          const mesh = new THREE.Mesh(geom, mat);
+          mesh.rotation.x = -Math.PI / 2;
+          currentRoot = new THREE.Group();
+          currentRoot.add(mesh);
+          scene.add(currentRoot);
+          fitCamera(currentRoot);
+          applyWireframe();
+          statusEl.textContent = `${file}  |  Drag: Rotate • Scroll: Zoom • Right-drag: Pan`;
+        }, undefined, (err) => {
+          statusEl.textContent = `Failed to load ${file}`;
+          console.error(err);
+        });
+      }
+    }
+
+    document.querySelectorAll('button[data-model]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('button[data-model]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadModel(btn.dataset.model);
+      });
+    });
+
+    const btnWire = document.getElementById('btn-wire');
+    btnWire.addEventListener('click', () => {
+      wireframe = !wireframe;
+      btnWire.classList.toggle('active', wireframe);
+      applyWireframe();
+    });
+
+    const btnSpin = document.getElementById('btn-spin');
+    btnSpin.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      controls.autoRotateSpeed = 2.0;
+      btnSpin.classList.toggle('active', controls.autoRotate);
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      if (currentRoot) fitCamera(currentRoot);
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    loadModel('gzero_with_real_esp32s3_exploded.glb');
+
+    (function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    })();
+  </script>
+</body>
+</html>

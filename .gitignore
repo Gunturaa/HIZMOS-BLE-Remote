@@ -12,6 +12,5 @@ Thumbs.db
 *.swp
 *~
 
-# Heavy local COTS preview assemblies (keep locally, avoid bloating git)
+# Heavy local COTS preview STEP assemblies (44 MB each — keep locally, avoid bloating git)
 3d-case/*_real_esp32s3_*.step
-3d-case/*_real_esp32s3_*.glb
