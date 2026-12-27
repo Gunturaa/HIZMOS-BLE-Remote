@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#0C0E12"
+    android:fitsSystemWindows="true"
+    android:orientation="vertical"
+    android:paddingStart="20dp"
+    android:paddingTop="14dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="24dp">
+
+    <!-- Top Icon-Only Utility Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- Bluetooth Connect / Disconnect Icon + Status Dot -->
+        <FrameLayout
+            android:id="@+id/btnConnect"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_top_btn"
+            android:clickable="true"
+            android:contentDescription="Bluetooth"
+            android:focusable="true">
+
+            <ImageView
+                android:id="@+id/icBluetooth"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_bluetooth" />
+
+            <View
+                android:id="@+id/statusDot"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="7dp"
+                android:layout_marginEnd="7dp"
+                android:background="@drawable/bg_status_dot" />
+        </FrameLayout>
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <!-- OLED Color Mode -->
+        <ImageButton
+            android:id="@+id/btnTheme"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_top_btn"
+            android:contentDescription="Color"
+            android:scaleType="center"
+            android:src="@drawable/ic_palette" />
+
+        <!-- Screenshot -->
+        <ImageButton
+            android:id="@+id/btnScreenshot"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_top_btn"
+            android:contentDescription="Screenshot"
+            android:scaleType="center"
+            android:src="@drawable/ic_screenshot" />
+
+        <!-- Resync OLED -->
+        <ImageButton
+            android:id="@+id/btnSync"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:background="@drawable/bg_top_btn"
+            android:contentDescription="Sync"
+            android:scaleType="center"
+            android:src="@drawable/ic_sync" />
+    </LinearLayout>
+
+    <!-- Recessed Hardware OLED Screen Bezel (2:1 exact 128x64 ratio) -->
+    <FrameLayout
+        android:id="@+id/oledBezel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:background="@drawable/bg_oled_bezel"
+        android:elevation="6dp"
+        android:padding="12dp">
+
+        <com.hiktron.hizmosremote.OledScreenView
+            android:id="@+id/oledView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+    </FrameLayout>
+
+    <!-- Tactile Handheld Controller Zone -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingTop="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <!-- 5-Way Sculpted D-Pad -->
+            <FrameLayout
+                android:layout_width="256dp"
+                android:layout_height="256dp"
+                android:background="@drawable/bg_dpad_shell"
+                android:padding="10dp">
+
+                <ImageButton
+                    android:id="@+id/btnUp"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="top|center_horizontal"
+                    android:background="@drawable/bg_dpad_dir"
+                    android:contentDescription="Up"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_arrow_up" />
+
+                <ImageButton
+                    android:id="@+id/btnDown"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:background="@drawable/bg_dpad_dir"
+                    android:contentDescription="Down"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_arrow_down" />
+
+                <ImageButton
+                    android:id="@+id/btnLeft"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="start|center_vertical"
+                    android:background="@drawable/bg_dpad_dir"
+                    android:contentDescription="Left"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_arrow_left" />
+
+                <ImageButton
+                    android:id="@+id/btnRight"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@drawable/bg_dpad_dir"
+                    android:contentDescription="Right"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_arrow_right" />
+
+                <!-- Center Signature OK / Select Button -->
+                <ImageButton
+                    android:id="@+id/btnSelect"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_btn_ok"
+                    android:contentDescription="Select"
+                    android:elevation="4dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_ok" />
+            </FrameLayout>
+
+            <!-- Dedicated Back Button (Flipper-style ergonomic offset right) -->
+            <FrameLayout
+                android:layout_width="256dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp">
+
+                <ImageButton
+                    android:id="@+id/btnBack"
+                    android:layout_width="68dp"
+                    android:layout_height="68dp"
+                    android:layout_gravity="end"
+                    android:background="@drawable/bg_btn_back"
+                    android:contentDescription="Back"
+                    android:elevation="3dp"
+                    android:scaleType="center"
+                    android:src="@drawable/ic_back" />
+            </FrameLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+</LinearLayout>
