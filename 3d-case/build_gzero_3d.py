@@ -174,6 +174,21 @@ for name, bx, by in BTN_POS:
         with Locations((bx, by, PCB_T + 6.1)):
             Cylinder(radius=4.3, height=5.8, align=(Align.CENTER, Align.CENTER, Align.MIN))
             fillet(bp_cap.edges().sort_by(Axis.Z)[-1], radius=0.8)
+        # Tactile surface detail on top of each keycap (Z = 13.5 mm)
+        cap_top_z = PCB_T + 11.9
+        if name == "BTN_SELECT":
+            with Locations((bx, by, cap_top_z - 0.5)):
+                Cylinder(radius=1.6, height=0.7, align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
+        elif name == "BTN_BACK":
+            with Locations((bx, by, cap_top_z - 0.5)):
+                Box(3.4, 1.1, 0.7, align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
+        else:
+            rot_map = {"BTN_UP": 0, "BTN_LEFT": 90, "BTN_DOWN": 180, "BTN_RIGHT": -90}
+            with BuildSketch(Plane.XY.offset(cap_top_z - 0.5)) as sk_tri:
+                with Locations((bx, by)):
+                    with Locations(Rot(0, 0, rot_map[name])):
+                        RegularPolygon(radius=2.1, side_count=3, rotation=90)
+            extrude(amount=0.7, mode=Mode.SUBTRACT)
     cap_color = (1.0, 0.51, 0.0, 1.0) if name == "BTN_SELECT" else (0.26, 0.30, 0.36, 1.0)
     btn_caps.append(colored(bp_cap.part, f"{name}_Cap", cap_color))
 
@@ -312,9 +327,9 @@ with BuildPart() as bp_bot:
         with Locations((sx * 32.0, -43.5, BOT_Z_CAVITY)):
             Box(5.5, 5.5, SPLIT_Z - BOT_Z_CAVITY, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
-    # Dual USB-C cutout on bottom (-Y) wall for ESP32-S3
-    with Locations((0.0, -CASE_L / 2.0, -11.7)):
-        Box(24.0, WALL * 3.0, 5.2, align=(Align.CENTER, Align.CENTER, Align.CENTER), mode=Mode.SUBTRACT)
+    # Dual USB-C cutout on bottom (-Y) wall matched to real ESP32-S3-N16R8.stl (27.0mm port span -> 30.0mm cutout)
+    with Locations((0.0, -CASE_L / 2.0, -11.3)):
+        Box(30.0, WALL * 3.0, 5.6, align=(Align.CENTER, Align.CENTER, Align.CENTER), mode=Mode.SUBTRACT)
 
     # 2x SMA Bulkhead Bores (7.2 mm dia) on top (+Y) wall for nRF24 PA+LNA!
     for sx in (-1, 1):
@@ -329,6 +344,51 @@ with BuildPart() as bp_bot:
     # Left-side (-X) Power Slide Switch Slot
     with Locations((-CASE_W / 2.0, SW_Y, BOT_Z_CAVITY + 2.6)):
         Box(WALL * 3.0, 8.0, 3.8, align=(Align.CENTER, Align.CENTER, Align.CENTER), mode=Mode.SUBTRACT)
+
+    # --- TACTICAL STYLING & ENGRAVINGS ON BOTTOM CASE ---
+    # Side finger grip grooves on left & right walls (-X / +X)
+    for sx in (-1, 1):
+        for gy in (-38.0, -33.0, -28.0, -23.0, -18.0, 10.0, 15.0, 20.0, 25.0):
+            if sx == -1 and gy < -6.0:
+                continue  # keep left charger & switch area clean
+            with Locations((sx * (CASE_W / 2.0), gy, -12.5)):
+                Box(1.2, 2.2, 16.0, align=(Align.CENTER, Align.CENTER, Align.CENTER), mode=Mode.SUBTRACT)
+
+    # Rear recessed tactical frame & cooling ribs (on outer bottom face Z = BOT_Z_FLOOR, mirrored X so readable from back!)
+    rear_plane = Plane.XY.offset(BOT_Z_FLOOR).rotated((0, 180, 0))
+    # Outer decorative tactical frame border groove (0.5 mm deep)
+    with BuildSketch(rear_plane):
+        RectangleRounded(66.0, 78.0, 4.5)
+        RectangleRounded(63.2, 75.2, 3.2, mode=Mode.SUBTRACT)
+    extrude(amount=-0.5, mode=Mode.SUBTRACT)
+
+    # 5x Tactical horizontal cooling louver grooves (upper rear)
+    for ry in (22.0, 26.0, 30.0):
+        with BuildSketch(rear_plane):
+            with Locations((0.0, ry)):
+                RectangleRounded(46.0, 1.8, 0.8)
+        extrude(amount=-0.6, mode=Mode.SUBTRACT)
+
+    # Bold rear branding text: G-ZERO / ESP32-S3 RF / BY GUNTURA (0.6 mm crisp deboss)
+    with BuildSketch(rear_plane):
+        with Locations((0.0, 6.0)):
+            Text("G-ZERO", font_size=11.5, font_style=FontStyle.BOLD)
+        with Locations((0.0, -5.5)):
+            Text("ESP32-S3  RF", font_size=4.6, font_style=FontStyle.BOLD)
+        with Locations((0.0, -16.5)):
+            Text("BY GUNTURA", font_size=5.0, font_style=FontStyle.BOLD)
+        # Port & antenna markings on rear face (note: rear_plane flips X -> left side is +X in rear_plane!)
+        with Locations((0.0, -43.0)):
+            Text("USB-C", font_size=3.6, font_style=FontStyle.BOLD)
+        with Locations((31.5, -31.0)):
+            Text("CHG", font_size=3.4, font_style=FontStyle.BOLD)
+        with Locations((31.5, -10.0)):
+            Text("PWR", font_size=3.4, font_style=FontStyle.BOLD)
+        with Locations((-23.5, 43.0)):
+            Text("2.4G", font_size=3.4, font_style=FontStyle.BOLD)
+        with Locations((23.5, 43.0)):
+            Text("2.4G", font_size=3.4, font_style=FontStyle.BOLD)
+    extrude(amount=-0.6, mode=Mode.SUBTRACT)
 
 bottom_case = colored(bp_bot.part, "GZERO_Bottom_Case", (0.15, 0.17, 0.21, 1.0))
 
@@ -380,6 +440,62 @@ with BuildPart() as bp_top:
         Box(WALL * 3.0, 16.0, 4.5, align=(Align.CENTER, Align.CENTER, Align.CENTER), mode=Mode.SUBTRACT)
 
     chamfer(bp_top.edges().sort_by(Axis.Z)[-4:], length=1.2)
+
+    # --- TACTICAL STYLING & ENGRAVINGS ON TOP CASE (FRONT FACE Z = TOP_Z_OUT) ---
+    front_plane = Plane.XY.offset(TOP_Z_OUT)
+
+    # Recessed visor bezel ring around OLED window (0.5 mm deep)
+    with BuildSketch(front_plane):
+        with Locations((OLED_X, OLED_Y + 2.0)):
+            RectangleRounded(38.0, 23.0, 3.0)
+            RectangleRounded(35.8, 20.8, 2.0, mode=Mode.SUBTRACT)
+    extrude(amount=-0.5, mode=Mode.SUBTRACT)
+
+    # Recessed circular thumb guide ring around 5-way D-Pad (centered at -12, -23)
+    with BuildSketch(front_plane):
+        with Locations((-12.0, -23.0)):
+            Circle(radius=21.2)
+            Circle(radius=19.8, mode=Mode.SUBTRACT)
+    extrude(amount=-0.5, mode=Mode.SUBTRACT)
+
+    # Subtle ring around dedicated BACK button (+21, -31)
+    with BuildSketch(front_plane):
+        with Locations((21.0, -31.0)):
+            Circle(radius=8.4)
+            Circle(radius=7.2, mode=Mode.SUBTRACT)
+    extrude(amount=-0.5, mode=Mode.SUBTRACT)
+
+    # Decorative front accent lines flanking OLED bezel
+    for sx in (-1, 1):
+        for ay in (15.0, 21.0, 27.0):
+            with BuildSketch(front_plane):
+                with Locations((sx * 29.0, ay)):
+                    RectangleRounded(9.5, 1.6, 0.7)
+            extrude(amount=-0.5, mode=Mode.SUBTRACT)
+
+    # Crisp debossed front branding & functional port/antenna labels (0.55 mm deep)
+    with BuildSketch(front_plane):
+        with Locations((0.0, 38.5)):
+            Text("G-ZERO", font_size=6.2, font_style=FontStyle.BOLD)
+        with Locations((0.0, 5.2)):
+            Text("by Guntura", font_size=3.8, font_style=FontStyle.BOLD)
+        with Locations((0.0, 45.2)):
+            Text("IR", font_size=3.2, font_style=FontStyle.BOLD)
+        with Locations((-27.0, 44.5)):
+            Text("433", font_size=3.2, font_style=FontStyle.BOLD)
+        with Locations((27.0, 44.5)):
+            Text("433", font_size=3.2, font_style=FontStyle.BOLD)
+        with Locations((34.5, -9.5)):
+            Text("SD", font_size=3.2, font_style=FontStyle.BOLD)
+        with Locations((21.0, -42.5)):
+            Text("BACK", font_size=3.2, font_style=FontStyle.BOLD)
+    extrude(amount=-0.55, mode=Mode.SUBTRACT)
+
+    # Matching side grip grooves along Top Case left/right edges
+    for sx in (-1, 1):
+        for gy in (10.0, 15.0, 20.0, 25.0):
+            with Locations((sx * (CASE_W / 2.0), gy, 5.8)):
+                Box(1.2, 2.2, 6.0, align=(Align.CENTER, Align.CENTER, Align.CENTER), mode=Mode.SUBTRACT)
 
 top_case = colored(bp_top.part, "GZERO_Top_Case", (0.19, 0.22, 0.27, 1.0))
 

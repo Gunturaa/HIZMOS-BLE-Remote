@@ -11,3 +11,7 @@ android-app/.idea/
 Thumbs.db
 *.swp
 *~
+
+# Heavy local COTS preview assemblies (keep locally, avoid bloating git)
+3d-case/*_real_esp32s3_*.step
+3d-case/*_real_esp32s3_*.glb
