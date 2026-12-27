@@ -100,7 +100,7 @@ static void bleRemotePushFrame(const uint8_t* buf, bool forceAll) {
 
 void bleRemoteBegin() {
   if (!BLEDevice::getInitialized()) {
-    BLEDevice::init("HIZMOS");
+    BLEDevice::init("G-ZERO");
   }
   BLEDevice::setMTU(247);
 
@@ -179,6 +179,10 @@ static int pinToVbtnBit(uint8_t pin) {
     case BTN_BACK:   return VBTN_BIT_BACK;
     default:         return -1;
   }
+}
+
+bool bleRemoteIsConnected() {
+  return bleRemoteConnected;
 }
 
 int hizmosDigitalRead(uint8_t pin) {

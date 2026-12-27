@@ -73,7 +73,7 @@ class HizmosBleManager(
             val device = result.device ?: return
             val name = device.name ?: result.scanRecord?.deviceName ?: ""
             val hasService = result.scanRecord?.serviceUuids?.any { it.uuid == SERVICE_UUID } == true
-            if (hasService || name.equals("HIZMOS", ignoreCase = true)) {
+            if (hasService || name.equals("G-ZERO", ignoreCase = true) || name.equals("HIZMOS", ignoreCase = true)) {
                 stopScan()
                 connectToDevice(device)
             }
@@ -193,6 +193,7 @@ class HizmosBleManager(
 
         val filters = listOf(
             ScanFilter.Builder().setServiceUuid(ParcelUuid(SERVICE_UUID)).build(),
+            ScanFilter.Builder().setDeviceName("G-ZERO").build(),
             ScanFilter.Builder().setDeviceName("HIZMOS").build()
         )
         val settings = ScanSettings.Builder()

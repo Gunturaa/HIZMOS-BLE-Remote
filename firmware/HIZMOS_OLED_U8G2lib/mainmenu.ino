@@ -464,13 +464,15 @@ void drawmainMenu() {
   u8g2.setBitmapMode(1);
   u8g2.setFontMode(1);
 
-  u8g2.drawXBMP(127, 0, 1, 64, image_scroll_indicator_bits);
-  u8g2.drawXBMP(0, 20, 122, 23, image_selection_bar_bits);
+  // Clean right scroll rail + thumb
+  u8g2.drawVLine(125, 2, 60);
+  int thumbH = 9;
+  int thumbY = map(selectedmainmenuIndex, 0, MENU_LEN - 1, 2, 62 - thumbH);
+  u8g2.drawRBox(123, thumbY, 5, thumbH, 1);
 
-  // Draw position box at top-right corner (above scroll indicator)
-  int boxHeight = 5;
-  int boxY = map(selectedmainmenuIndex, 0, MENU_LEN - 1, 0, 64 - boxHeight);
-  u8g2.drawBox(125, boxY, 3, boxHeight);
+  // Tactical active selection bar with bold left accent
+  u8g2.drawRFrame(1, 20, 118, 23, 4);
+  u8g2.drawBox(1, 22, 4, 19);
 
   for (int i = -1; i <= 1; i++) {
     int itemIndex = (selectedmainmenuIndex + i + MENU_LEN) % MENU_LEN;
@@ -484,9 +486,9 @@ void drawmainMenu() {
       ? iconSet.frames[(millis() / animInterval) % iconSet.frameCount]
       : iconSet.frames[0];
 
-    u8g2.drawXBMP(12, iconY, 14, 14, icon);
-    u8g2.setFont(isSelected ? u8g2_font_t0_15b_tr : u8g2_font_t0_14_tr);
-    u8g2.drawStr(35, textY, menuItems[itemIndex]);
+    u8g2.drawXBMP(11, iconY, 14, 14, icon);
+    u8g2.setFont(isSelected ? u8g2_font_t0_15b_tr : u8g2_font_t0_13_tr);
+    u8g2.drawStr(32, textY, menuItems[itemIndex]);
   }
 
   u8g2.sendBuffer();

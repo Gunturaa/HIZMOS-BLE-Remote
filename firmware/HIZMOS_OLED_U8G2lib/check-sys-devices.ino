@@ -10,65 +10,51 @@ void checksysdevices() {
     0x04,0x23,0x0c,0x3c,0x30,0x08,0xc0,0x07
   };
 
-  // حالات الأجهزة
-  String radio1_state = "error";
-  String radio2_state = "error";
-  String sd_state     = "error";
-
-  // ----- Init radio1 -----
-  if (radio1.begin(&RADIO_SPI)) {
-    radio1_state = "work";
-    
-    
+  bool radio1_ok = radio1.begin(&RADIO_SPI);
+  bool radio2_ok = radio2.begin(&RADIO_SPI);
+  bool sd_ok     = SD.begin(SD_CS, SD_SPI);
+  if (sd_ok) {
+    setColor(0, 255, 0);
   }
+  sdOK = sd_ok;
 
-  // ----- Init radio2 -----
-  if (radio2.begin(&RADIO_SPI)) {
-    radio2_state = "work";
-   
-    
-  }
-
-  // ----- Init SD Card -----
-  if (SD.begin(SD_CS, SD_SPI)) {
-    sd_state = "work";
-    setColor(0,255,0);
-    
-  }
-
-
-  // ----- عرض النتائج -----
   u8g2.clearBuffer();
   u8g2.setFontMode(1);
   u8g2.setBitmapMode(1);
 
-  // أيقونات
-  u8g2.drawXBMP(10, 20, 14, 16, image_micro_sd_bits);          // SD Icon
-  u8g2.drawXBMP(47, 20, 15, 16, image_satellite_dish_bits);    // Radio1 Icon
-  u8g2.drawXBMP(91, 19, 15, 16, image_satellite_dish_bits);    // Radio2 Icon
+  // Header bar
+  u8g2.drawBox(0, 0, 128, 10);
+  u8g2.setDrawColor(0);
+  u8g2.setFont(u8g2_font_5x7_tr);
+  u8g2.drawStr(4, 8, "G-ZERO // HW CHECK");
+  u8g2.setDrawColor(1);
 
-  // تسميات
-  u8g2.setFont(u8g2_font_haxrcorp4089_tr);
-  u8g2.drawStr(13, 10, "sd");
-  u8g2.drawStr(43, 10, "radio1");
-  u8g2.drawStr(87, 10, "radio2");
+  // 3 clean hardware status cards
+  const int cardX[3] = {2, 45, 88};
+  const char* labels[3] = {"SD", "RF1", "RF2"};
+  const bool states[3] = {sd_ok, radio1_ok, radio2_ok};
 
-  // الحالات
-  u8g2.setFont(u8g2_font_6x10_tr);  // وسط بين الصغر والوضوح
+  for (int i = 0; i < 3; i++) {
+    int x = cardX[i];
+    u8g2.drawRFrame(x, 13, 38, 49, 4);
+    u8g2.setFont(u8g2_font_5x7_tr);
+    u8g2.drawStr(x + (i == 0 ? 14 : 11), 22, labels[i]);
 
-  u8g2.drawStr(5,  53, sd_state.c_str());
-  u8g2.drawStr(42, 53, radio1_state.c_str());
-  u8g2.drawStr(86, 53, radio2_state.c_str());
+    if (i == 0) {
+      u8g2.drawXBMP(x + 12, 25, 14, 16, image_micro_sd_bits);
+    } else {
+      u8g2.drawXBMP(x + 11, 25, 15, 16, image_satellite_dish_bits);
+    }
+
+    if (states[i]) {
+      u8g2.drawRBox(x + 6, 46, 26, 11, 2);
+      u8g2.setDrawColor(0);
+      u8g2.drawStr(x + 14, 54, "OK");
+      u8g2.setDrawColor(1);
+    } else {
+      u8g2.drawStr(x + 14, 54, "--");
+    }
+  }
 
   u8g2.sendBuffer();
 }
-
-
-
-
-    
-
-   
-
-
-
