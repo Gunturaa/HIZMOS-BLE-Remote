@@ -4,9 +4,10 @@ Custom version of **HIZMOS** (open-source ESP32-S3 multi-tool based on [youssef-
 
 ## Structure
 
-- `firmware/HIZMOS_OLED_U8G2lib/` — ESP32-S3 Arduino firmware (OLED 1.3" SH1106 I2C) with built-in BLE Remote service (`ble-remote.ino`)
+- `firmware/HIZMOS_OLED_U8G2lib/` — ESP32-S3 Arduino firmware (OLED 1.3" SH1106 I2C) with custom **G-ZERO by Guntura** UI and built-in BLE Remote service (`ble-remote.ino`)
 - `firmware/HIZMOS-PCB-C.zip` & `firmware/InteractiveBOM_HIZMOS.html` — Original PCB & interactive BOM files
-- `android-app/` — Native Kotlin Android companion app (**HIZMOS Remote**), icon-first handheld controller UI (portrait & landscape)
+- `android-app/` — Native Kotlin Android companion app (**G-ZERO**), icon-first handheld controller UI (portrait & landscape)
+- `3d-case/` — Parametric Build123d 3D perfboard (70×90 mm) assembly & 3D-printable enclosure (`.STEP` + `.STL`: top case, bottom case, 6 tactile button caps) supporting 2× nRF24 PA+LNA SMA, 2× CC1101 SMA, ESP32-S3, OLED 1.3", MicroSD, IR TX/RX, LiPo battery, TP4056 USB-C charger, and power switch
 
 ## Features Added
 
